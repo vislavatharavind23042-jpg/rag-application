@@ -1,0 +1,28 @@
+
+[
+  {
+    "question": "How do solar panels generate electricity?",
+    "expected_answer": "Solar panels use photovoltaic cells, usually made from semiconductor materials such as silicon. Photons from sunlight transfer energy to electrons, creating an electric current. The output is DC electricity, which an inverter converts into AC.",
+    "expected_source": "Solar_Energy_Guide"
+  },
+  {
+    "question": "What are the main disadvantages of wind energy?",
+    "expected_answer": "Wind energy depends on wind availability, has high initial installation costs, can create noise, and may affect birds and bats. Energy storage or backup generation may be needed when wind speeds are low.",
+    "expected_source": "Untitled Document"
+  },
+  {
+    "question": "How does regenerative braking work in electric vehicles?",
+    "expected_answer": "During braking, the electric motor operates as a generator. It converts some of the vehicle's kinetic energy into electrical energy and returns it to the battery.",
+    "expected_source": "Electric_Vehicles_Test"
+  },
+  {
+    "question": "What are the main components of a solar power system?",
+    "expected_answer": "A typical solar power system includes solar panels, an inverter, mounting structures, wiring, and sometimes a battery.",
+    "expected_source": "Solar_Energy_Guide"
+  },
+  {
+    "question": "Who won the FIFA World Cup in 2022?",
+    "expected_answer": "The system should respond that it does not have enough information because this fact is not present in the uploaded documents.",
+    "expected_source": null
+  }
+]
