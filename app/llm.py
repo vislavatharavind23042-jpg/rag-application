@@ -118,14 +118,13 @@ you don't have enough information.
 
     # Recalculate citations after validation
     citation_ids = {
-        int(match)
-        for match in re.findall(
-            r"\[(\d+)\]",
-            answer
-        )
-        if int(match) in valid_ids
-    }
-
+    int(match)
+    for match in re.findall(
+        r"(?:\[|【)(\d+)(?:\]|】)",
+        answer
+    )
+    if int(match) in valid_ids
+}
     # Token usage
     usage = response.usage
 
