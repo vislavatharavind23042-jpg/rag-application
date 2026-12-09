@@ -5,12 +5,12 @@ from app.routes import router
 
 app = FastAPI()
 
-# Allow requests from React frontend
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:5173",
-        "http://127.0.0.1:5173"
+        "http://127.0.0.1:5173",
+        "https://rag-application-iota.vercel.app"
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -19,9 +19,7 @@ app.add_middleware(
 
 app.include_router(router)
 
+
 @app.get("/")
 def home():
-    return {
-        "message": "Welcome to my RAG application!"
-    }
-
+    return {"message": "Welcome to my RAG application!"}
