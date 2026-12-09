@@ -64,15 +64,28 @@ A Retrieval-Augmented Generation (RAG) application that allows users to upload d
 - **Section-aware chunking:** Enabled
 - **Metadata:** Document title, document ID, chunk index, source, text position, and section.
 
-## Retrieval Configuration
+## Retrieval and Index Configuration
 
 - **Vector database:** Qdrant Cloud
+- **Collection name:** `rag_documents`
 - **Similarity metric:** Cosine Similarity
 - **Embedding model:** Cohere embed-v4.0
 - **Embedding dimensions:** 1024
 - **Initial retrieval:** Top 10 chunks
 - **Reranker:** Cohere rerank-v3.5
 - **Final context:** Top 4 reranked chunks
+
+### Stored Metadata
+
+Each vector record stores:
+
+- `document_id`
+- `title`
+- `text`
+- `chunk_index`
+- `source`
+- `position`
+- `section`
 
 ## API Endpoints
 
@@ -84,9 +97,9 @@ A Retrieval-Augmented Generation (RAG) application that allows users to upload d
 | POST | `/retrieve` | Retrieve and rerank relevant chunks |
 | POST | `/ask` | Generate an answer with citations |
 
-Interactive API documentation is available at:
+Interactive API documentation:
 
-`https://rag-application-api-7xe6.onrender.com/docs`
+https://rag-application-api-7xe6.onrender.com/docs
 
 ## Installation and Setup
 
@@ -218,15 +231,32 @@ The frontend communicates with the deployed FastAPI backend through the configur
 - Retrieval searches across all ingested documents.
 - Evaluation currently relies on preliminary manual testing rather than a full automated benchmark.
 - API cost values are estimates.
+- The free-tier backend hosting may introduce cold-start delays.
 
-## Future Improvements
+## Remarks
 
-- Automated evaluation using Precision@K and Recall@K.
-- OCR support for scanned PDFs.
-- Retrieval latency optimization.
-- Improved document filtering and management.
-- Expanded evaluation dataset.
+### Design Trade-offs
+
+- Recursive character-based chunking with a 1000-character chunk size and 150-character overlap provides a simple way to preserve context.
+- Retrieving 10 candidates and reranking them to 4 balances retrieval coverage with the amount of context sent to the LLM.
+- Qdrant Cloud provides managed vector storage without requiring self-hosted infrastructure.
+- The application uses separate embedding, reranking, and generation services to keep the retrieval pipeline modular.
+
+### Future Improvements
+
+- Add OCR support for scanned PDFs.
+- Implement document-specific filtering and deletion.
+- Add automated evaluation using Precision@K and Recall@K.
+- Expand the evaluation dataset.
+- Optimize retrieval latency and API usage.
+- Add streaming responses and conversation history.
+- Improve production monitoring and reliability.
 
 ## Author
+
+**Aravind**
+
+- **Resume:** [View Resume](https://drive.google.com/drive/folders/1LjPFzlNVyeVGJ1yuF-1-Kgxuiblwoj57?usp=sharing)
+- **GitHub:** https://github.com/vislavatharavind23042-jpg
 
 Developed as a Mini RAG application project.
