@@ -1,0 +1,181 @@
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f5f7fb;
+  color: #1e293b;
+}
+
+.app {
+  min-height: 100vh;
+}
+
+.header {
+  background: white;
+  padding: 20px 50px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.header h2 {
+  margin: 0;
+  color: #2563eb;
+}
+
+.header span {
+  color: #64748b;
+}
+
+.main {
+  max-width: 850px;
+  margin: 50px auto;
+  padding: 20px;
+}
+
+.main h1 {
+  font-size: 32px;
+  margin-bottom: 10px;
+}
+
+.main > p {
+  color: #64748b;
+  margin-bottom: 35px;
+}
+
+.question-section,
+.answer-section,
+.upload-section {
+  background: white;
+  padding: 25px;
+  margin-bottom: 22px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+}
+
+.question-section {
+  border-color: #bfdbfe;
+}
+
+.answer-section {
+  min-height: 120px;
+}
+
+textarea,
+input {
+  width: 100%;
+  padding: 14px;
+  margin: 12px 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 15px;
+  font-family: inherit;
+}
+
+textarea {
+  resize: vertical;
+}
+
+button {
+  background: #2563eb;
+  color: white;
+  border: none;
+  padding: 12px 22px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 15px;
+}
+
+button:hover {
+  background: #1d4ed8;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.answer-section > p {
+  color: #475569;
+  line-height: 1.7;
+}
+
+.sources-container {
+  margin-top: 25px;
+  border-top: 1px solid #e2e8f0;
+  padding-top: 15px;
+}
+
+.source-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 16px;
+  margin-top: 12px;
+}
+
+.source-card h4 {
+  margin: 0 0 8px;
+  color: #2563eb;
+}
+
+.source-card p {
+  line-height: 1.6;
+}
+
+.source-details {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.metrics-container {
+  margin-top: 25px;
+  padding-top: 20px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-top: 15px;
+}
+
+.metric-card {
+  background: #f8fafc;
+  padding: 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.metric-card span {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.metric-card strong {
+  font-size: 20px;
+  color: #2563eb;
+}
+
+@media (max-width: 600px) {
+  .metrics-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .header {
+    padding: 20px;
+  }
+
+  .main {
+    margin: 20px auto;
+  }
+}
