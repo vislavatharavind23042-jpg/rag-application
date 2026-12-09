@@ -24,6 +24,8 @@ interface TokenUsage {
   total_tokens: number
 }
 
+type UploadTab = 'pdf' | 'txt' | 'paste'
+
 function App() {
   const [question, setQuestion] = useState('')
   const [answer, setAnswer] = useState('')
@@ -42,43 +44,37 @@ function App() {
   const [pdfLoading, setPdfLoading] = useState(false)
   const [pdfMessage, setPdfMessage] = useState('')
 
-  async function handleFileUpload(
-    event: React.ChangeEvent<HTMLInputElement>
-  ) {
-    const file = event.target.files?.[0]
+  const [uploadTab, setUploadTab] = useState<UploadTab>('pdf')
+  const [selectedPdf, setSelectedPdf] = useState<File | null>(null)
+  const [selectedTxt, setSelectedTxt] = useState<File | null>(null)
 
+  async function handleTxtUpload(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
     if (!file) return
 
     if (!file.name.toLowerCase().endsWith('.txt')) {
-      alert('Please upload a .txt file')
+      setIngestMessage('Please select a TXT file.')
       event.target.value = ''
       return
     }
 
     try {
       const text = await file.text()
-
       setDocumentText(text)
       setDocumentTitle(file.name.replace(/\.txt$/i, ''))
-      setIngestMessage(
-        'File loaded successfully. Click Ingest Document to store it.'
-      )
+      setSelectedTxt(file)
+      setIngestMessage('File loaded. Click Ingest Document to store it.')
     } catch (error) {
       console.error(error)
       setIngestMessage('Unable to read this file.')
     }
+
+    event.target.value = ''
   }
 
-  async function handlePdfUpload(
-    event: React.ChangeEvent<HTMLInputElement>
-  ) {
-    const file = event.target.files?.[0]
-
-    if (!file) return
-
-    if (!file.name.toLowerCase().endsWith('.pdf')) {
-      alert('Please upload a PDF file')
-      event.target.value = ''
+  async function handlePdfUpload() {
+    if (!selectedPdf) {
+      setPdfMessage('Please select a PDF file first.')
       return
     }
 
@@ -87,7 +83,7 @@ function App() {
       setPdfMessage('Uploading and processing PDF...')
 
       const formData = new FormData()
-      formData.append('file', file)
+      formData.append('file', selectedPdf)
 
       const response = await fetch(`${API_URL}/ingest-pdf`, {
         method: 'POST',
@@ -103,22 +99,59 @@ function App() {
       setPdfMessage(
         `${data.message}. Stored ${data.stored_chunks} chunks from ${data.title}.`
       )
+      setSelectedPdf(null)
     } catch (error) {
       console.error(error)
       setPdfMessage(
-        error instanceof Error
-          ? error.message
-          : 'Something went wrong during PDF upload.'
+        error instanceof Error ? error.message : 'PDF upload failed.'
       )
     } finally {
       setPdfLoading(false)
-      event.target.value = ''
+    }
+  }
+
+  async function handleIngest() {
+    if (!documentText.trim()) {
+      setIngestMessage('Please upload or enter document text.')
+      return
+    }
+
+    try {
+      setIngestLoading(true)
+      setIngestMessage('Ingesting document...')
+
+      const response = await fetch(`${API_URL}/ingest`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text: documentText,
+          title: documentTitle.trim() || 'Untitled Document',
+          source: 'manual_upload',
+        }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.detail || 'Document ingestion failed')
+      }
+
+      setIngestMessage(
+        `${data.message}. Stored ${data.stored_chunks} chunks.`
+      )
+    } catch (error) {
+      console.error(error)
+      setIngestMessage(
+        error instanceof Error ? error.message : 'Document ingestion failed.'
+      )
+    } finally {
+      setIngestLoading(false)
     }
   }
 
   async function handleAsk() {
     if (!question.trim()) {
-      alert('Please enter a question')
+      alert('Please enter a question.')
       return
     }
 
@@ -132,17 +165,15 @@ function App() {
 
       const response = await fetch(`${API_URL}/ask`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question }),
       })
 
-      if (!response.ok) {
-        throw new Error('Failed to get answer')
-      }
-
       const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.detail || 'Failed to get answer.')
+      }
 
       setAnswer(data.answer)
       setSources(data.sources || [])
@@ -151,192 +182,311 @@ function App() {
       setEstimatedCost(data.estimated_cost_usd)
     } catch (error) {
       console.error(error)
-      setAnswer('Something went wrong. Please check your backend.')
+      setAnswer(
+        error instanceof Error ? error.message : 'Something went wrong.'
+      )
     } finally {
       setLoading(false)
-    }
-  }
-
-  async function handleIngest() {
-    if (!documentText.trim()) {
-      alert('Please enter or upload document text')
-      return
-    }
-
-    try {
-      setIngestLoading(true)
-      setIngestMessage('')
-
-      const response = await fetch(`${API_URL}/ingest`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          text: documentText,
-          title: documentTitle.trim() || 'Untitled Document',
-          source: 'manual_upload',
-        }),
-      })
-
-      if (!response.ok) {
-        throw new Error('Document ingestion failed')
-      }
-
-      const data = await response.json()
-
-      setIngestMessage(
-        `${data.message}. Stored ${data.stored_chunks} chunks.`
-      )
-    } catch (error) {
-      console.error(error)
-      setIngestMessage('Something went wrong during ingestion.')
-    } finally {
-      setIngestLoading(false)
     }
   }
 
   return (
     <div className="app">
       <header className="header">
-        <h2>RAG Assistant</h2>
-        <span>Document Intelligence</span>
+        <div className="brand">
+          <div className="brand-icon">R</div>
+          <span>Document Intelligence</span>
+        </div>
+        <span className="header-status">
+          <span className="status-dot" />
+          Knowledge Assistant
+        </span>
       </header>
 
       <main className="main">
-        <h1>Ask your documents</h1>
-        <p>Get intelligent answers backed by your uploaded documents.</p>
+        <div className="hero">
+          <span className="eyebrow">RAG ASSISTANT</span>
+          <h1>Ask your documents</h1>
+          <p>
+            Upload your knowledge base and get intelligent answers
+            backed by document citations.
+          </p>
+        </div>
 
-        <section className="question-section">
-          <h3>Ask a question</h3>
+        <div className="dashboard-grid">
+          {/* LEFT COLUMN */}
+          <div className="left-column">
 
-          <input
-            type="text"
-            placeholder="What would you like to know?"
-            value={question}
-            onChange={(event) => setQuestion(event.target.value)}
-          />
+            <section className="panel question-section">
+              <h3>Ask a question</h3>
 
-          <button onClick={handleAsk} disabled={loading}>
-            {loading ? 'Thinking...' : 'Ask'}
-          </button>
-        </section>
+              <textarea
+                className="question-input"
+                placeholder="What would you like to know from your documents?"
+                rows={3}
+                value={question}
+                onChange={(event) => setQuestion(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' && !event.shiftKey) {
+                    event.preventDefault()
+                    handleAsk()
+                  }
+                }}
+              />
 
-        <section className="answer-section">
-          <h3>Answer</h3>
-
-          <p>{answer || 'Your answer will appear here.'}</p>
-
-          {metrics && tokenUsage && estimatedCost !== null && (
-            <div className="metrics-container">
-              <h3>Performance Metrics</h3>
-
-              <div className="metrics-grid">
-                <div className="metric-card">
-                  <span>Retrieval Time</span>
-                  <strong>{metrics.retrieval_time_seconds}s</strong>
-                </div>
-
-                <div className="metric-card">
-                  <span>Generation Time</span>
-                  <strong>{metrics.generation_time_seconds}s</strong>
-                </div>
-
-                <div className="metric-card">
-                  <span>Total Time</span>
-                  <strong>{metrics.total_time_seconds}s</strong>
-                </div>
-
-                <div className="metric-card">
-                  <span>Total Tokens</span>
-                  <strong>{tokenUsage.total_tokens}</strong>
-                </div>
-
-                <div className="metric-card">
-                  <span>Prompt Tokens</span>
-                  <strong>{tokenUsage.prompt_tokens}</strong>
-                </div>
-
-                <div className="metric-card">
-                  <span>Completion Tokens</span>
-                  <strong>{tokenUsage.completion_tokens}</strong>
-                </div>
-
-                <div className="metric-card">
-                  <span>Estimated Cost</span>
-                  <strong>${estimatedCost.toFixed(8)}</strong>
-                </div>
+              <div className="question-footer">
+                <span>Press Enter to ask · Shift + Enter for a new line</span>
+                <button onClick={handleAsk} disabled={loading}>
+                  {loading ? 'Thinking...' : 'Ask Question →'}
+                </button>
               </div>
-            </div>
-          )}
+            </section>
 
-          {sources.length > 0 && (
-            <div className="sources-container">
+            <section className="panel answer-section">
+              <div className="section-heading">
+                <h3>Answer</h3>
+                {sources.length > 0 && (
+                  <span className="source-count">
+                    {sources.length} sources
+                  </span>
+                )}
+              </div>
+
+              <div className="answer-content">
+                {loading ? (
+                  <p className="placeholder-text">Generating your answer...</p>
+                ) : (
+                  <p>
+                    {answer || 'Your generated answer will appear here, based on the passages retrieved from your documents.'}
+                  </p>
+                )}
+              </div>
+            </section>
+
+            <section className="panel sources-section">
               <h3>Sources and citations</h3>
 
-              {sources.map((source) => (
-                <div className="source-card" key={source.source_id}>
-                  <h4>
-                    [{source.source_id}] {source.title}
-                  </h4>
+              {sources.length > 0 ? (
+                <div className="sources-list">
+                  {sources.map((source) => (
+                    <div className="source-card" key={source.source_id}>
+                      <div className="source-title-row">
+                        <span className="source-number">
+                          [{source.source_id}]
+                        </span>
 
-                  <p className="source-details">
-                    Source: {source.source} | Chunk: {source.chunk_index}
-                  </p>
+                        <strong>{source.title}</strong>
 
-                  <p>{source.text}</p>
+                        <span className="source-meta">
+                          {source.source} · Chunk {source.chunk_index}
+                        </span>
+                      </div>
+
+                      <p>{source.text}</p>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          )}
-        </section>
+              ) : (
+                <p className="placeholder-text">
+                  Source passages will appear here after you ask a question.
+                </p>
+              )}
+            </section>
 
-        <section className="upload-section">
-          <h3>Add your knowledge</h3>
+          </div>
 
-          <h4>Upload a PDF file</h4>
+          {/* RIGHT COLUMN */}
+          <aside className="right-column">
 
-          <input
-            type="file"
-            accept=".pdf,application/pdf"
-            onChange={handlePdfUpload}
-          />
+            <section className="panel upload-section">
+              <h3>Add your documents</h3>
+              <p className="panel-description">
+                Choose how you want to add information to your knowledge base.
+              </p>
 
-          {pdfLoading && <p>{pdfMessage}</p>}
-          {!pdfLoading && pdfMessage && <p>{pdfMessage}</p>}
+              <div className="upload-tabs">
+                <button
+                  className={uploadTab === 'pdf' ? 'active-tab' : ''}
+                  onClick={() => setUploadTab('pdf')}
+                >
+                  PDF
+                </button>
 
-          <hr />
+                <button
+                  className={uploadTab === 'txt' ? 'active-tab' : ''}
+                  onClick={() => setUploadTab('txt')}
+                >
+                  TXT File
+                </button>
 
-          <h4>Upload a text file</h4>
+                <button
+                  className={uploadTab === 'paste' ? 'active-tab' : ''}
+                  onClick={() => setUploadTab('paste')}
+                >
+                  Paste Text
+                </button>
+              </div>
 
-          <input
-            type="file"
-            accept=".txt,text/plain"
-            onChange={handleFileUpload}
-          />
+              {uploadTab === 'pdf' && (
+                <div className="upload-panel">
+                  <h4>Upload a PDF document</h4>
+                  <p>Select a PDF file to extract and store its content.</p>
 
-          <p>Or paste your document text below:</p>
+                  <label className="file-dropzone">
+                    <span className="upload-icon">↑</span>
+                    <strong>
+                      {selectedPdf ? selectedPdf.name : 'Choose a PDF file'}
+                    </strong>
+                    <span>PDF documents</span>
+                    <input
+                      type="file"
+                      accept=".pdf,application/pdf"
+                      onChange={(event) => {
+                        setSelectedPdf(event.target.files?.[0] || null)
+                        setPdfMessage('')
+                      }}
+                    />
+                  </label>
 
-          <input
-            type="text"
-            placeholder="Document title"
-            value={documentTitle}
-            onChange={(event) => setDocumentTitle(event.target.value)}
-          />
+                  <button
+                    className="upload-button"
+                    onClick={handlePdfUpload}
+                    disabled={pdfLoading}
+                  >
+                    {pdfLoading ? 'Processing PDF...' : 'Upload PDF'}
+                  </button>
 
-          <textarea
-            placeholder="Paste your document text here..."
-            rows={8}
-            value={documentText}
-            onChange={(event) => setDocumentText(event.target.value)}
-          />
+                  {pdfMessage && (
+                    <p className="status-message">{pdfMessage}</p>
+                  )}
+                </div>
+              )}
 
-          <button onClick={handleIngest} disabled={ingestLoading}>
-            {ingestLoading ? 'Ingesting...' : 'Ingest Document'}
-          </button>
+              {uploadTab === 'txt' && (
+                <div className="upload-panel">
+                  <h4>Upload a TXT document</h4>
+                  <p>Select a text file to load its content.</p>
 
-          {ingestMessage && <p>{ingestMessage}</p>}
-        </section>
+                  <label className="file-dropzone">
+                    <span className="upload-icon">↑</span>
+                    <strong>
+                      {selectedTxt ? selectedTxt.name : 'Choose a TXT file'}
+                    </strong>
+                    <span>Plain text documents</span>
+                    <input
+                      type="file"
+                      accept=".txt,text/plain"
+                      onChange={handleTxtUpload}
+                    />
+                  </label>
+
+                  <button
+                    className="upload-button"
+                    onClick={handleIngest}
+                    disabled={ingestLoading || !selectedTxt}
+                  >
+                    {ingestLoading ? 'Ingesting...' : 'Ingest TXT'}
+                  </button>
+
+                  {ingestMessage && (
+                    <p className="status-message">{ingestMessage}</p>
+                  )}
+                </div>
+              )}
+
+              {uploadTab === 'paste' && (
+                <div className="upload-panel">
+                  <h4>Paste document text</h4>
+
+                  <input
+                    className="document-title-input"
+                    type="text"
+                    placeholder="Document title"
+                    value={documentTitle}
+                    onChange={(event) => setDocumentTitle(event.target.value)}
+                  />
+
+                  <textarea
+                    className="paste-input"
+                    placeholder="Paste your document text here..."
+                    rows={5}
+                    value={documentText}
+                    onChange={(event) => {
+                      setDocumentText(event.target.value)
+                      setSelectedTxt(null)
+                    }}
+                  />
+
+                  <button
+                    className="upload-button"
+                    onClick={handleIngest}
+                    disabled={ingestLoading}
+                  >
+                    {ingestLoading ? 'Ingesting...' : 'Ingest Document'}
+                  </button>
+
+                  {ingestMessage && (
+                    <p className="status-message">{ingestMessage}</p>
+                  )}
+                </div>
+              )}
+            </section>
+
+            <section className="panel metrics-section">
+              <h3>Performance metrics</h3>
+              <p className="panel-description">
+                Query performance and token usage.
+              </p>
+
+              {metrics && tokenUsage && estimatedCost !== null ? (
+                <>
+                  <div className="metrics-grid">
+                    <div className="metric-card">
+                      <span>Retrieval Time</span>
+                      <strong>{metrics.retrieval_time_seconds}s</strong>
+                    </div>
+
+                    <div className="metric-card">
+                      <span>Generation Time</span>
+                      <strong>{metrics.generation_time_seconds}s</strong>
+                    </div>
+
+                    <div className="metric-card total-time">
+                      <span>Total Time</span>
+                      <strong>{metrics.total_time_seconds}s</strong>
+                    </div>
+
+                    <div className="metric-card">
+                      <span>Total Tokens</span>
+                      <strong>{tokenUsage.total_tokens}</strong>
+                    </div>
+
+                    <div className="metric-card">
+                      <span>Prompt Tokens</span>
+                      <strong>{tokenUsage.prompt_tokens}</strong>
+                    </div>
+
+                    <div className="metric-card">
+                      <span>Completion Tokens</span>
+                      <strong>{tokenUsage.completion_tokens}</strong>
+                    </div>
+
+                    <div className="metric-card cost-card">
+                      <span>Estimated Cost</span>
+                      <strong>${estimatedCost.toFixed(8)}</strong>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="metrics-empty">
+                  <span className="metrics-icon">◷</span>
+                  <p>Performance metrics will appear after your first question.</p>
+                </div>
+              )}
+            </section>
+
+          </aside>
+        </div>
       </main>
     </div>
   )
