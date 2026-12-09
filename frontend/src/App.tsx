@@ -2,6 +2,8 @@
 import { useState } from 'react'
 import './App.css'
 
+const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
+
 interface Source {
   source_id: number
   title: string
@@ -87,13 +89,10 @@ function App() {
       const formData = new FormData()
       formData.append('file', file)
 
-      const response = await fetch(
-        'http://127.0.0.1:8000/ingest-pdf',
-        {
-          method: 'POST',
-          body: formData,
-        }
-      )
+      const response = await fetch(`${API_URL}/ingest-pdf`, {
+        method: 'POST',
+        body: formData,
+      })
 
       const data = await response.json()
 
@@ -131,7 +130,7 @@ function App() {
       setTokenUsage(null)
       setEstimatedCost(null)
 
-      const response = await fetch('http://127.0.0.1:8000/ask', {
+      const response = await fetch(`${API_URL}/ask`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -168,7 +167,7 @@ function App() {
       setIngestLoading(true)
       setIngestMessage('')
 
-      const response = await fetch('http://127.0.0.1:8000/ingest', {
+      const response = await fetch(`${API_URL}/ingest`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
